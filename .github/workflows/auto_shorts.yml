@@ -29,7 +29,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install requests beautifulsoup4 python-dotenv pillow moviepy gTTS google-api-python-client google-auth-oauthlib
 
       - name: Run YouTube Shorts Bot
         env:
@@ -41,12 +41,16 @@ jobs:
           TELEGRAM_CHANNEL_LINK: ${{ secrets.TELEGRAM_CHANNEL_LINK }}
           MIN_DISCOUNT_PERCENT: '50'
           MAX_SHORTS_PER_RUN: '1'
-        run: python main.py
+        run: |
+          BOT_DIR=$(dirname "$(find . -name "main.py" | head -n 1)")
+          echo "Running bot from: $BOT_DIR"
+          cd "$BOT_DIR"
+          python main.py
 
       - name: Commit updated SQLite history
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/
+          git add -A
           git diff --staged --quiet || git commit -m "chore: update posted shorts history"
           git push
