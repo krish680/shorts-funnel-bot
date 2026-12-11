@@ -1,0 +1,51 @@
+name: 24/7 Automated YouTube Shorts Funnel
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-upload-short:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./shorts-funnel-bot
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg and Dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Render & Upload YouTube Short
+        env:
+          TELEGRAM_CHANNEL_HANDLE: ${{ secrets.TELEGRAM_CHANNEL_HANDLE }}
+          TELEGRAM_CHANNEL_URL: ${{ secrets.TELEGRAM_CHANNEL_URL }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TTS_VOICE: 'en-IN-PrabhatNeural'
+          MIN_DISCOUNT_PERCENT: '55'
+          MAX_SHORTS_PER_RUN: '1'
+        run: python main.py
+
+      - name: Commit updated Shorts history
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/posted_shorts.db
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update posted shorts history [skip ci]"
+          git push
