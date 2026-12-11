@@ -61,7 +61,7 @@ def resolve_merchant_url(raw_url: str) -> str | None:
     return None
 
 
-def fetch_latest_deals(min_discount: int = 50) -> list[dict]:
+def fetch_top_video_deals(min_discount: int = 55) -> list[dict]:
     deals = []
     for stream_url in PUBLIC_DEAL_STREAMS:
         try:
@@ -72,11 +72,20 @@ def fetch_latest_deals(min_discount: int = 50) -> list[dict]:
 
             soup = BeautifulSoup(resp.text, "html.parser")
             messages = soup.find_all("div", class_="tgme_widget_message_wrap")
-            print(f"[Feed] Parsed {len(messages)} posts from {stream_url}")
 
-            for msg in messages[-12:]:
+            for msg in messages[-15:]:
                 text_div = msg.find("div", class_="tgme_widget_message_text")
                 if not text_div:
+                    continue
+
+                # Video renderer needs a product image
+                image_url = ""
+                photo_wrap = msg.find("a", class_="tgme_widget_message_photo_wrap")
+                if photo_wrap and photo_wrap.get("style"):
+                    img_match = re.search(r"url\(['\"]?(https?://[^'\")]+)['\"]?\)", photo_wrap["style"])
+                    if img_match:
+                        image_url = img_match.group(1)
+                if not image_url:
                     continue
 
                 raw_text = text_div.get_text("\n", strip=True)
@@ -99,13 +108,6 @@ def fetch_latest_deals(min_discount: int = 50) -> list[dict]:
 
                 if not merchant_url:
                     continue
-
-                image_url = ""
-                photo_wrap = msg.find("a", class_="tgme_widget_message_photo_wrap")
-                if photo_wrap and photo_wrap.get("style"):
-                    img_match = re.search(r"url\(['\"]?(https?://[^'\")]+)['\"]?\)", photo_wrap["style"])
-                    if img_match:
-                        image_url = img_match.group(1)
 
                 if discount >= min_discount or (discount == 0 and deal_price is not None):
                     deal_id = hashlib.sha256(merchant_url.split("?")[0].encode("utf-8")).hexdigest()[:16]
