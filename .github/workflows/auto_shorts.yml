@@ -28,8 +28,10 @@ jobs:
 
       - name: Install Python dependencies
         run: |
+          BOT_DIR=$(dirname "$(find . -name "main.py" | head -n 1)")
           python -m pip install --upgrade pip
-          pip install requests beautifulsoup4 python-dotenv pillow moviepy gTTS google-api-python-client google-auth-oauthlib
+          if [ -f "$BOT_DIR/requirements.txt" ]; then pip install -r "$BOT_DIR/requirements.txt"; fi
+          pip install requests beautifulsoup4 python-dotenv pillow moviepy edge-tts google-api-python-client google-auth-oauthlib
 
       - name: Run YouTube Shorts Bot
         env:
